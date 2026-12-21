@@ -1,0 +1,328 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{microtype}
+\emergencystretch=2.5em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+
+\title{\texorpdfstring{\textbf{Exact Optimality of Brandimarte's \texttt{mk10} Flexible Job Shop Benchmark ($\mathrm{OPT} = 192$)}}{Exact Optimality of Brandimarte's mk10 Flexible Job Shop Benchmark (OPT = 192)}}
+\author{Marek Thomas van der Hoeven\thanks{\texttt{tightbound.ai}, The Netherlands (ORCID: \url{https://orcid.org/0009-0006-0554-9379}). Correspondence: \texttt{marek@tightbound.ai}. Public verification artifact: \url{https://doi.org/10.5281/zenodo.25500611} and \url{https://github.com/TightboundAI/mk10-opt192-verification-artifact}.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We resolve the long-standing open Flexible Job Shop Scheduling Problem (FJSP) benchmark \texttt{brandimarte/mk10} (Brandimarte, 1993) to exact global optimality by establishing $\mathrm{OPT}(\texttt{mk10}) = 192$. As of December 2026, the ScheduleOpt FJSPLib leaderboard reported bounds $[189, 193]$ and Coupvent des Graviers et al.\ (2025) reported $[190, 193]$. We close the gap from both sides: (i) we exhibit an explicit, left-justified $240$-operation integer schedule of makespan $C_{\max} = 192$ verified directly against the raw instance with zero external dependencies, and (ii) we give a reproducible computational lower-bound proof that no feasible schedule with makespan at most $191$ exists ($C_{\max} \ge 192$). Our lower-bound framework aggregates the routing space into signature-based machine-count profiles, partitions it into $560$ bottleneck machine classes (refuting $n_{12} \le 8$ jointly and enumerating $n_{12} \ge 9$) via a zero-auxiliary dominated linear master, eliminates infeasible profiles through proven prefix/suffix contention, head/tail, and unary energetic $0$-$1$ relaxations ($42{,}317 \to 13{,}597$ survivors for $n_{12} \ge 11$), and refutes every surviving profile via a pure-Boolean machine time-flow SAT encoding with cumulative order-encoded precedences, a sound short-window relaxation, bidirectional idle-support normalization, and exact case splits using stable Google OR-Tools CP-SAT.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Flexible Job Shop Scheduling; Brandimarte \texttt{mk10}; Exact Optimality; Boolean Time-Flow; Symmetry Aggregation; Order Encoding.
+
+\section{Introduction}
+The Flexible Job Shop Scheduling Problem (FJSP) generalizes the classical Job Shop Scheduling Problem by allowing each operation $u = (j, k)$ of job $j \in \{0, \dots, n-1\}$ (with $|J_j|$ sequential operations $k \in \{0, \dots, |J_j|-1\}$) to execute non-preemptively with a non-negative start time $S_u \ge 0$ on any eligible machine $m \in \mathcal{M}_u \subseteq \{0, \dots, M-1\}$ with positive integer processing duration $d_{u,m} \in \mathbb{Z}_{>0}$, minimizing makespan $C_{\max} = \max_u (S_u + d_{u,m_u})$.
+
+Introduced by Brandimarte~\cite{brandimarte1993}, the classical ten Brandimarte instances \texttt{mk01}--\texttt{mk10}, distributed through the IDSIA benchmark archive~\cite{mastrolilli2000}, form a subset of the fifteen Brandimarte instances currently listed by ScheduleOpt FJSPLib~\cite{fjsplib} and have served for over three decades as a standard reference testbed for FJSP algorithms. Among these, \texttt{mk10} ($n = 20$ jobs, $M = 15$ nominal machines with $11$ active machines, $240$ operations, $716$ operation-machine alternatives, average routing flexibility $716 / 240 \approx 2.98$) remained open: as of December 2026, the ScheduleOpt FJSPLib leaderboard~\cite{fjsplib} reported $189 \le \mathrm{OPT}(\texttt{mk10}) \le 193$, while Coupvent des Graviers et al.~\cite{coupvent2025} tightened the published lower bound to $190 \le \mathrm{OPT}(\texttt{mk10}) \le 193$.
+
+Methodologically, our lower-bound pipeline combines four exact scheduling components: (1) signature-profile aggregation, grouping operations with identical machine-duration signatures into compact integer machine-count profiles before time-indexing; (2) classical energetic and head/tail propagation~\cite{carlier1994,baptiste2001}; (3) arc-flow / time-indexed machine flow conservation~\cite{valerio1999,kramer2019} cast as pure-Boolean unit-flow SAT with cumulative order-encoded job precedences~\cite{tamura2009}; and (4) bidirectional idle-support normalization together with a provably sound short-window projection relaxation. While the $M_5$ closer split (Lemma~3) and leaf-split trees are tailored to \texttt{mk10}, the profile master, contention and energetic filters, Boolean time-flow model, short-window relaxation, and bidirectional normalization are formulated generally for integer-duration FJSP instances. Applying this pipeline alongside a newly discovered $C_{\max} = 192$ schedule closes \texttt{brandimarte/mk10} at exact global optimum:
+\begin{equation}
+  \mathrm{OPT}(\texttt{brandimarte/mk10}) = 192.
+\end{equation}
+Table~\ref{tab:summary} compares our improved best-known bounds (as of December 2026) against prior published results.
+
+\begin{table}[h]
+\centering
+\caption{Comparison of published bounds (as of December 2026) and our verified exact optimum on \texttt{brandimarte/mk10}.}
+\label{tab:summary}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Source & LB & UB & Gap \\
+\midrule
+ScheduleOpt FJSPLib (Dec.\ 2026)~\cite{fjsplib} & $189$ & $193$ & $4$ \\
+Coupvent des Graviers et al.\ (Apr.\ 2025)~\cite{coupvent2025} & $190$ & $193$ & $3$ \\
+\textbf{This work (Dec.\ 2026, solver-trusted)} & \textbf{192} & \textbf{192} & \textbf{0 (OPT)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Upper Bound: Verified Optimal Schedule (\texorpdfstring{$C_{\max} \le 192$}{Cmax <= 192})}
+The benchmark file \nolinkurl{data/mk10.txt} (SHA-256 \nolinkurl{9602d49ab54bb8167723c364fcf88e81dfaaa602a01e823b166b3bc749092c9b}, header \texttt{20 15}) uses the $0$-indexed machine encoding $m \in \{0, \dots, 14\}$. It is $100\%$ operation- and duration-isomorphic to both the original $1$-indexed IDSIA file \texttt{Mk10.fjs}~\cite{mastrolilli2000} (SHA-256 \nolinkurl{af2f1b273a881f03b20a45f67e5a1ef4a574bd018f20841f6b468700b50895f1}) and the ScheduleOpt FJSPLib file \texttt{mk10.txt}~\cite{fjsplib} (SHA-256 \nolinkurl{f926d3522a57571182799de36be8d883f2b9996740a7a05292687edcab6d6d06}): all $240$ operations and all $716$ $(\text{machine}, \text{duration})$ alternatives match in identical order under $m_{\text{1-based}} = m_{\text{0-based}} + 1$. Eleven machines ($m \in \{0, \dots, 9, 12\}$) have eligible operations; machines $\{10, 11, 13, 14\}$ have none.
+
+The feasible schedule was obtained using \texttt{tightbound.ai}'s proprietary scheduling engine and left-justified. The complete schedule is provided for independent verification against the raw instance. The released verification code can be run without access to the proprietary engine.
+
+Specifically, the full $240$-operation semi-active assignment $(j, k, m, S_{j,k}, E_{j,k})$ (half-open intervals $[S_{j,k}, E_{j,k})$) is distributed in \nolinkurl{schedule/mk10_opt192_schedule.json} (SHA-256 \nolinkurl{e9540e460e482dd468f538e78fa061233d5a674e7d294635997525ab373043ce}) alongside a zero-dependency Python standard-library validator (\nolinkurl{schedule/verify_ub192_standalone.py}, measured at $2.5\,\text{ms}$ in-process excluding interpreter startup on Apple M4 Max / Python~3.13.18):
+\begin{itemize}
+  \item Every operation $(j, k)$ appears exactly once on an eligible machine $m \in \mathcal{M}_{j,k}$ with exact integer timestamps $S_{j,k} \ge 0$, $E_{j,k} = S_{j,k} + d_{(j,k),m} \le 192$, and $\max_{j,k} E_{j,k} = 192$.
+  \item All $220$ intra-job precedences $E_{j,k} \le S_{j,k+1}$ and all $229$ sorted adjacent machine-interval non-overlap checks (transitively covering all $2{,}677$ same-machine pairs) hold with zero violations.
+  \item Active machine loads $L_m = \sum_{u : m_u = m} d_{u,m}$ over $m \in \{0,\dots,14\}$ are:
+  \[
+    L = (187, 191, 192, 190, 189, 190, 190, 188, 188, 191, 0, 0, 121, 0, 0),
+  \]
+  giving slacks $192 - L_m \in \{0,1,2,3,4,5\}$ on $M_0$--$M_9$ and $L_{12} = 121 = 11 \times 11$ on $M_{12}$ (routing $(11, 1, 0, 1)$ operations of the $13$-operation $M_{12}$ signature to $(M_{12}, M_4, M_2, M_0)$). Overall utilization is $70.03\%$ across all $15$ nominal machines ($95.50\%$ across the $11$ active machines).
+\end{itemize}
+
+\section{Lower Bound: Computational Proof of \texorpdfstring{$C_{\max} \ge 192$ ($H = 191$}{Cmax >= 192 (H = 191} Infeasible)}
+
+\begin{proposition}[Reduction to Integer Horizon $H = 191$]
+If all processing durations $d_{u,m}$ are positive integers and no integer-start feasible schedule of makespan at most $191$ exists, then every feasible schedule (including continuous-time schedules) satisfies $C_{\max} \ge 192$.
+\end{proposition}
+\begin{proof}
+Fix the machine assignment and the total order of operations on each machine of any feasible schedule with $C_{\max} < 192$. Because every duration $d_{u,m} \ge 1$ is strictly positive and all job precedences and machine orders hold without overlap, the directed disjunctive graph combining job arcs and chosen machine-order arcs is acyclic. Computing earliest start times as longest-path lengths from a dummy start node at time $0$ yields integer start times $S'_u \in \mathbb{Z}_{\ge 0}$ satisfying $S'_u \le S_u$ for every operation $u$. Consequently, $\max_u (S'_u + d_{u,m_u}) \le C_{\max} < 192$, and by integrality $\max_u (S'_u + d_{u,m_u}) \le 191$.
+\end{proof}
+
+Because this earliest-start construction preserves the machine assignment of every operation (and hence its routing profile $X$), all lower-bound arguments below assume without loss of generality an integer-start schedule realizing profile $X$ at horizon $H = 191$.
+
+All lower-bound steps below are implemented in source-available Python (\nolinkurl{proof_lb192/prover_h191.py}, \nolinkurl{proof_lb192/verify_lb192.py}, and \nolinkurl{proof_lb192/verify_hard2_trees.py}, distributed under a non-commercial research and verification license) backed by open-source NumPy and Google OR-Tools CP-SAT~\cite{ortools}.
+
+\subsection{Step 0--1: Propagation, Signatures, and Dominated Linear Profile Master}
+
+\begin{lemma}[Soundness of Domain, Dedicated-Load, and Disjunctive Propagation]
+Suppose $r_u, q_u \ge 0$ are valid lower bounds on the start time and post-completion delivery tail ($S_u \ge r_u$ and $H - E_u \ge q_u$) and $B[u] \subseteq \mathcal{M}_u$ contains all feasible machine choices for every operation $u$ in any feasible schedule of makespan $\le H$ (initialized from job-chain minimum-duration sums). Then the following pruning and bound-update rules preserve validity for every feasible schedule of makespan $\le H$:
+\begin{enumerate}
+  \item \emph{Job-chain tightening:} updating $r_{j,k} \leftarrow \max\!\big(r_{j,k},\, r_{j,k-1} + \min_{m \in B[j,k-1]} d_{(j,k-1),m}\big)$ and $q_{j,k} \leftarrow \max\!\big(q_{j,k},\, q_{j,k+1} + \min_{m \in B[j,k+1]} d_{(j,k+1),m}\big)$ preserves $S_{j,k} \ge r_{j,k}$ and $H - E_{j,k} \ge q_{j,k}$.
+  \item \emph{Machine-option elimination:} if $r_u + d_{u,m} + q_u > H$, then $u$ cannot execute on $m$ (so $m$ may be removed from $B[u]$).
+  \item \emph{Dedicated-machine span and option pruning:} let $D_m = \{u : B[u] = \{m\}\}$ be operations forced onto machine $m$ with total load $L^{\mathrm{ded}}_m = \sum_{u \in D_m} d_{u,m}$. Whenever $D_m \neq \varnothing$, any feasible schedule satisfies $\min_{u \in D_m} r_u + L^{\mathrm{ded}}_m + \min_{u \in D_m} q_u \le H$; moreover, any flexible $v \notin D_m$ with $m \in B[v]$ satisfying $\min(r_v, \min_{u \in D_m} r_u) + L^{\mathrm{ded}}_m + d_{v,m} + \min(q_v, \min_{u \in D_m} q_u) > H$ cannot execute on $m$.
+  \item \emph{Pairwise disjunctive tightening~\cite{carlier1994}:} for distinct $u, v \in D_m$, if $r_u + d_{u,m} + d_{v,m} + q_v > H$ then $v$ must precede $u$ on $m$, so updating $r_u \leftarrow \max(r_u, r_v + d_{v,m})$ and $q_v \leftarrow \max(q_v, q_u + d_{u,m})$ preserves validity (and if both orders violate $H$, no feasible schedule exists).
+  \item \emph{Profile multiplicity availability:} for a fixed profile $X$, if $|\{u \in g : m \in B[u]\}| < X_{g,m}$, then no feasible schedule realizes $X$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For (1), $S_{j,k} \ge E_{j,k-1} \ge r_{j,k-1} + \min_{m \in B[j,k-1]} d_{(j,k-1),m}$ and symmetrically for $H - E_{j,k}$, so taking the maximum with the existing valid bound remains valid. Property (2) follows from $r_u + d_{u,m} + q_u \le S_u + d_{u,m} + (H - E_u) = H$. For (3), all operations in $D_m$ (respectively $D_m \cup \{v\}$ if $v$ uses $m$) execute non-overlappingly on $m$ starting no earlier than the minimum head and leaving at least the minimum tail before $H$. For (4), $u$ before $v$ requires $r_u + d_{u,m} + d_{v,m} + q_v \le S_u + d_{u,m} + d_{v,m} + (H - E_v) \le H$; if that fails, $v$ precedes $u$, so $S_u \ge S_v + d_{v,m} \ge r_v + d_{v,m}$ and $H - E_v \ge d_{u,m} + (H - E_u) \ge q_u + d_{u,m}$, making both updates valid. Property (5) holds because $X_{g,m}$ distinct operations of signature $g$ must be assigned to $m$.
+\end{proof}
+
+Iterating Lemma~1 (\nolinkurl{run_domain_propagation}, capped at $30$ iterations with explicit fixed-point verification) on unconditioned \texttt{mk10} at $H = 191$ converges immediately without eliminating any of the $716$ alternatives (root heads and tails equal minimum-duration job-chain sums). Conditioned on a fixed profile $X$, restricting each operation to machines with $X_{g,m} > 0$ shrinks domains and raises minimum durations; on the $13{,}597$ surviving profiles, subsequent Lemma~1 iterations perform no further pruning beyond those conditioned chain sums, while infeasible candidate profiles are rejected earlier during filtering.
+
+Partition all $240$ operations into $25$ equivalence classes (signatures) $g \in \mathcal{G}$ sharing identical $(m, d_{u,m})$ sets, with sizes $G_g = |\{u : \mathrm{sig}(u) = g\}|$. Integer variables $X_{g,m} \in \{0, \dots, G_g\}$ ($75$ coordinates satisfying $\sum_m X_{g,m} = G_g$) count operations of signature $g$ routed to machine $m$. Each signature $g$ is represented canonically as the tuple of its $(m, d_{u,m})$ pairs sorted by machine index $m$, and the $75$ profile coordinates $(g, m)$ are ordered lexicographically by $(g, m)$. Since $0 \le X_{g,m} \le G_g \le 255$, each profile is encoded canonically as a $75$-byte unsigned byte sequence ($150$ lowercase hexadecimal characters); the canonical survivor digest is the SHA-256 of the ASCII-lexicographically sorted hex strings joined by single LF characters with no trailing newline. A unique signature $g_{12} = \{(0,12),(2,8),(4,5),(12,11)\}$ of size $G_{g_{12}} = 13$ covers all $M_{12}$-eligible operations, partitioning the routing space into $\binom{13+3}{3} = 560$ mutually exclusive classes $(n_{12}, n_4, n_2, n_0) = (X_{g_{12},12}, X_{g_{12},4}, X_{g_{12},2}, X_{g_{12},0})$.
+
+\begin{proposition}[Compact Dominated Linear Profile Master]
+For any machine $m$ and threshold $0 \le t \le H$, let $k(g, t) = |\{u \in g : r_u < t\}|$ (so $k(g, 0) = 0$ since $r_u \ge 0$). Every feasible schedule at horizon $H$ satisfies
+\begin{equation}
+  \sum_{g \in \mathcal{G}_m} d_{g,m} \max\!\big(0, X_{g,m} - k(g,t)\big) \le H - t,
+\end{equation}
+which at $t = 0$ enforces the global machine capacity $\sum_{g \in \mathcal{G}_m} d_{g,m} X_{g,m} \le H$, and for $0 < t \le H$ is equivalent over all subsets $S$ of flexible signatures on $m$ to
+\begin{equation}
+  \sum_{g \in S} d_{g,m} X_{g,m} \le (H - t) - L^{\mathrm{ded}}_m(t) + \sum_{g \in S} d_{g,m} k(g, t),
+\end{equation}
+where $L^{\mathrm{ded}}_m(t) = \sum_{g \text{ dedicated to } m} d_{g,m}\max(0, G_g - k(g,t))$, and symmetrically for delivery tails $q_u$ ($0 < t \le H$). If $S \subseteq D$ and $\sum_{g \in D \setminus S} d_{g,m} G_g \le b - a$, then $\sum_{g \in D} d_{g,m} X_{g,m} \le b$ is dominated by $\sum_{g \in S} d_{g,m} X_{g,m} \le a$ and may be dropped without altering the integer feasible set.
+\end{proposition}
+\begin{proof}
+At $t = 0$, all operations routed to machine $m$ execute non-overlappingly within $[0, H)$, giving $\sum_{g \in \mathcal{G}_m} d_{g,m} X_{g,m} \le H$. For $0 < t \le H$, at least $\max(0, X_{g,m} - k(g,t))$ operations of signature $g$ on $m$ have $r_u \ge t$ and execute within $[t, H)$ of length $H - t \ge 0$. Replacing each $\max(0, \cdot)$ by both branches gives the subset linear system. Whenever $S \subseteq D$ and $\sum_{g \in S} d_{g,m} X_{g,m} \le a$, the upper bounds $X_{g,m} \le G_g$ yield $\sum_{g \in D} d_{g,m} X_{g,m} \le a + \sum_{g \in D \setminus S} d_{g,m} G_g \le b$. The tail bound follows symmetrically on $[0, H - t)$.
+\end{proof}
+
+Solving this zero-auxiliary linear master with CP-SAT (\nolinkurl{cp_model_presolve=False}) under $X_{g_{12},12} \le 8$ proves all $525$ classes with $n_{12} \le 8$ jointly \texttt{INFEASIBLE} (requiring decisive status \texttt{INFEASIBLE} with zero solutions) in $14.3\,\text{s}$.
+
+\subsection{Step 2--3: Enumeration and Proven Necessary Profile Filters (\texorpdfstring{$n_{12} \ge 9$}{n12 >= 9})}
+
+\begin{proposition}[Joint Prefix/Suffix Contention Filter]
+Fix a profile $X$, flexible signature $g$, machine $m \in \mathcal{M}_g$, and threshold $0 < t \le H$. Let $c_g(t) = |\{u \in g : r_u < t\}|$ and let $s_m(t) = (H - t) - \sum_{g' \in \mathcal{G}_m} d_{g',m} \max(0, X_{g',m} - c_{g'}(t)) \ge 0$ be the remaining post-$t$ slack on $m$. In any feasible schedule realizing $X$, the number $y_m$ of those $c_g(t)$ early-head operations of $g$ assigned to $m$ satisfies
+\begin{equation}
+  y_m \ge \max\!\Big(0,\, \min(X_{g,m}, c_g(t)) - \lfloor s_m(t) / d_{g,m} \rfloor\Big).
+\end{equation}
+For every prefix size $k \in \{1, \dots, G_g - 1\}$, adopting the convention $\max(\varnothing) = 0$ when no threshold satisfies $c_g(t) \le k$,
+\begin{equation}
+  \sum_{m \in \mathcal{M}_g} \max_{\substack{0 < t \le H \\ c_g(t) \le k}} \max\!\Big(0,\, \min(X_{g,m}, c_g(t)) - \lfloor s_m(t) / d_{g,m} \rfloor\Big) \le k,
+\end{equation}
+and symmetrically for delivery tails $q_u$.
+\end{proposition}
+\begin{proof}
+Assigning $y_m$ early-head operations of $g$ to $m$ pushes $(X_{g,m} - y_m) - \max(0, X_{g,m} - c_g(t)) = \min(X_{g,m}, c_g(t)) - y_m$ extra operations of $g$ into $[t, H)$, consuming $d_{g,m}(\min(X_{g,m}, c_g(t)) - y_m) \le s_m(t)$, whence integrality yields the lower bound on $y_m$. Because prefixes $\{u \in g : r_u < t\}$ are nested in $c_g(t)$, taking the maximum over all $c_g(t) \le k$ (with $\max(\varnothing) = 0$) lower-bounds the number of the $k$ earliest-head operations of $g$ assigned to $m$; summing over disjoint machines $m \in \mathcal{M}_g$ cannot exceed $k$. The delivery-tail inequality is symmetric.
+\end{proof}
+
+\begin{lemma}[Profile-Induced Head/Tail and Unary Energetic $0$-$1$ Routing Filters]
+For a fixed profile $X$, restrict each operation's allowed machines to $B_X[u] = \{m \in \mathcal{M}_u : X_{\mathrm{sig}(u), m} > 0\}$, let $U_m = \{u : m \in B_X[u]\}$, and let $r^X_u, q^X_u$ be valid heads/tails derived from $B_X$ (initially via job-chain sums of $\min_{m \in B_X[u]} d_{u,m}$, and optionally refined by Lemma~1). Every feasible schedule realizing $X$ at horizon $H$ satisfies:
+\begin{enumerate}
+  \item \emph{Profile-induced machine span:} for every machine $m$ with total load $L_m = \sum_g d_{g,m} X_{g,m} > 0$,
+  \[
+    \min_{u \in U_m} r^X_u + L_m + \min_{u \in U_m} q^X_u \le H.
+  \]
+  \item \emph{Unary energetic $0$-$1$ routing relaxation~\cite{baptiste2001}:} the binary machine-assignment indicators $y_{u,m} \in \{0, 1\}$ satisfy $\sum_{m \in B_X[u]} y_{u,m} = 1$, $\sum_{u \in g} y_{u,m} = X_{g,m}$, per-job length $\sum_{k,m} d_{(j,k),m} y_{(j,k),m} \le H$, machine load $\sum_{u \in U_m} d_{u,m} y_{u,m} \le H$, and for every machine $m$ and head/tail bounds $(a, b)$:
+  \begin{equation}
+    \sum_{\substack{u \in U_m \\ r^X_u \ge a,\, q^X_u \ge b}} d_{u,m} y_{u,m} \le \max(0, H - a - b).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) All operations routed to $m$ form a subset of $U_m$ of total duration $L_m$; the earliest among them starts at $\ge \min_{u \in U_m} r^X_u$ and the latest leaves $\ge \min_{u \in U_m} q^X_u$ before $H$. (2) Every operation $u$ with $r^X_u \ge a$, $q^X_u \ge b$, and $y_{u,m} = 1$ must execute non-overlappingly inside $[a, H - b)$, whose length is at most $\max(0, H - a - b)$.
+\end{proof}
+
+In code (\nolinkurl{profile_unary_interval_prefilter}), a profile is rejected if and only if one of four proven necessary conditions fails: (i) some $B_X[u]$ is empty, (ii) Lemma~1 propagation detects infeasibility, (iii) Lemma~1(5) multiplicity availability fails, or (iv) CP-SAT proves the $0$-$1$ energetic model of Lemma~2(2) \texttt{INFEASIBLE} (with per-profile wall-clock limit $1.0\,\text{s}$ in Step~2 and $0.5\,\text{s}$ in Step~3; any timeout conservatively retains the profile).
+
+Complete enumeration (\nolinkurl{keep_all_feasible_solutions_in_presolve=True}) gives:
+\begin{itemize}
+  \item \textbf{Step 2 ($n_{12} \in \{9, 10\}$, $25$ classes, \nolinkurl{cp_model_presolve=False}):} $144$ raw profiles reduced to $59$ survivors ($37.0\,\text{s}$ enumeration and filtering), all $59/59$ proved \texttt{INFEASIBLE} ($18.0\,\text{s}$ refutation; $55.0\,\text{s}$ total).
+  \item \textbf{Step 3 ($n_{12} \in \{11, 12, 13\}$, $10$ classes):} $42{,}317 \to 22{,}120$ (Prop.~3) $\to 17{,}552$ (Lemma~2(1)) $\to 13{,}597$ (Lemma~2(2); Table~\ref{tab:classes}; canonical SHA-256 \nolinkurl{31ed08cd2eb5309cfc4f656cb9c2861c4cc10546a32ef24c2033a6b8e61b6d23}).
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Exhaustive profile counts across all $10$ active $M_{12}$ classes with $n_{12} \in \{11, 12, 13\}$ at $H = 191$.}
+\label{tab:classes}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Class $(n_{12}, n_4, n_2, n_0)$ & Raw & Prefix/Suffix & Head/Tail & Energetic $0$-$1$ \\
+\midrule
+$(11,0,0,2)$ & $0$ & $0$ & $0$ & $0$ \\
+$(11,0,1,1)$ & $55$ & $17$ & $17$ & $12$ \\
+$(11,0,2,0)$ & $0$ & $0$ & $0$ & $0$ \\
+$(11,1,0,1)$ & $266$ & $228$ & $228$ & $193$ \\
+$(11,1,1,0)$ & $863$ & $460$ & $460$ & $343$ \\
+$(11,2,0,0)$ & $137$ & $58$ & $58$ & $58$ \\
+$(12,0,0,1)$ & $633$ & $530$ & $530$ & $340$ \\
+$(12,0,1,0)$ & $1{,}775$ & $961$ & $592$ & $407$ \\
+$(12,1,0,0)$ & $12{,}397$ & $6{,}695$ & $6{,}695$ & $6{,}238$ \\
+$(13,0,0,0)$ & $26{,}191$ & $13{,}171$ & $8{,}972$ & $6{,}006$ \\
+\midrule
+\textbf{Total} & \textbf{42,317} & \textbf{22,120} & \textbf{17,552} & \textbf{13,597} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Step 4: Boolean Machine Time-Flow, Short-Window Relaxation, Normalization, and Case Splits}
+For a fixed profile $X$, each active machine $m$ has fixed load $L_m = \sum_g d_{g,m} X_{g,m}$ and slack $s_m = H - L_m \ge 0$. Inside \nolinkurl{build_boolean_flow_model}, dynamic-programming subset-sum reachability computes exact admissible start ticks $t \in [r_u, H - d_{u,m} - q_u]$ for every active machine $m$ from the multiset of remaining durations on $m$ plus $s_m$ unit idle ticks.
+
+\paragraph{Complete Full-Horizon Boolean Time-Flow Model (\texorpdfstring{$2W > H$}{2W > H}).}
+When $2W > H$ ($W = 96$ at $H = 191$; $W = 97$ at $H = 192$), every admissible start $(u, m, t)$ has a Boolean arc $x_{u,m,t}$ ($t \to t + d_{u,m}$) and every tick $t \in \{0,\dots,H-1\}$ on any machine with $s_m > 0$ has a unit idle arc $g_{m,t}$ ($t \to t+1$):
+\begin{itemize}
+  \item \emph{Unique machine and start selection:} $\mathrm{ExactlyOne}(\{y_{u,m}\}_m)$, $\mathrm{ExactlyOne}(\neg y_{u,m}, \{x_{u,m,t}\}_t)$, and $\sum_{u \in g} y_{u,m} = X_{g,m}$.
+  \item \emph{Single-path machine flow conservation~\cite{valerio1999,kramer2019}:} $\mathrm{ExactlyOne}(\mathrm{Out}_{m,0})$, $\mathrm{ExactlyOne}(\mathrm{In}_{m,H})$, and for every $1 \le t \le H-1$ an auxiliary bit $o_{m,t}$ enforcing $\mathrm{ExactlyOne}(o_{m,t}, \mathrm{In}_{m,t})$ and $\mathrm{ExactlyOne}(o_{m,t}, \mathrm{Out}_{m,t})$, together with $\sum_{t=0}^{H-1} g_{m,t} \le s_m$. Because every arc has length $\ge 1$, unit flow from $0$ to $H$ induces a single path of length $H = L_m + \sum g_{m,t}$, forcing exact equality $\sum g_{m,t} = s_m$.
+  \item \emph{Cumulative order-encoded job precedences~\cite{tamura2009}:} Between $u=(j,k-1)$ and $v=(j,k)$, monotonic prefix literals $z_{u,t} \iff (E_u \le t)$ enforce $x_{v,m,t} \implies z_{u,t}$ (and optionally backward suffix chains) without integer arithmetic.
+\end{itemize}
+
+\begin{theorem}[Soundness of the Short-Window Relaxation ($2W \le H$)]
+Let $1 \le W \le \lfloor H/2 \rfloor$ (e.g.\ $W = 62$ at $H = 191$). Dropping flow-conservation equations at ticks $W \le x \le H - W$ and unit idle arcs $g_{m,x}$ ($x \to x + 1$) on $W \le x < H - W$, and collapsing, for each nonempty set of admissible internal starts $T_{u,m} = \{t : W \le t,\, t + d_{u,m} \le H - W\} \neq \varnothing$, all starts in $T_{u,m}$ into one Boolean variable $\bar{x}_{u,m}$ with optimistic predecessor end $E'_{u,m} = \min(T_{u,m}) + d_{u,m}$ and optimistic successor start $S'_{u,m} = \max(T_{u,m})$, yields a sound relaxation: every feasible schedule realizing $X$ projects to a feasible relaxation assignment. Thus \texttt{INFEASIBLE} refutes $X$, whereas any positive outcome is treated as \texttt{OPEN} and escalates to $2W > H$.
+\end{theorem}
+\begin{proof}
+Given any feasible schedule realizing $X$, activate each assigned $y_{u,m}$, each outer arc $x_{u,m,t}$, $\bar{x}_{u,m}$ whenever $t \in T_{u,m}$, and each active outer idle arc $g_{m,x}$ ($x < W$ or $x \ge H-W$). Per-operation choices, profile counts, and $\sum_{\text{outer}} g_{m,x} \le s_m$ hold immediately. Every dropped operation arc $t \in T_{u,m}$ and every dropped idle arc $g_{m,x}$ ($W \le x < H-W$) has both endpoints inside $\{W, \dots, H-W\}$ (while $g_{m, H-W}$, which enters retained node $H - W + 1$, is kept), so all retained flow balances at $x \in \{0,\dots,W-1\} \cup \{H-W+1,\dots,H\}$ are preserved identically. For every job pair $u=(j,k-1), v=(j,k)$ with $E_u \le S_v$, the projected endpoints satisfy $E'_u \le E_u \le S_v \le S'_v$, fulfilling both forward and backward cumulative order-encoded precedence implications (including $E_u = S_v$).
+\end{proof}
+
+\begin{theorem}[Bidirectional Idle-Support Normalization]
+If a feasible schedule of makespan $\le H$ exists for profile $X$, then there exists a feasible schedule with identical profile $X$ and makespan $\le H$ such that for every operation $u=(j,k)$ on machine $m$ over $[t, e)$ with $M_{\mathrm{mid}} = \lfloor H/2 \rfloor$:
+(i) if $0 < t \le M_{\mathrm{mid}}$ and $m$ is idle on $[t-1, t)$, then $k > 0$ and $(j, k-1)$ ends at $t$;
+(ii) if $t > M_{\mathrm{mid}}$, $e < H$, and $m$ is idle on $[e, e+1)$, then $k+1 < |J_j|$ and $(j, k+1)$ starts at $e$.
+\end{theorem}
+\begin{proof}
+Starting from any feasible schedule realizing $X$ with makespan $\le H$, Phase~1 repeatedly selects an operation $u=(j,k)$ on $m$ with $0 < t \le M_{\mathrm{mid}}$ whose preceding machine slot $[t-1, t)$ is idle and whose job predecessor (if $k > 0$) ends strictly before $t$, and replaces $S_u \leftarrow t - 1$. Each move preserves machine non-overlap, job precedences, profile $X$, and makespan $\le H$, and strictly decreases the non-negative potential $\sum_u S_u$, so Phase~1 terminates in finitely many steps with invariant~(i) holding for all operations. Next, Phase~2 repeatedly selects an operation $u=(j,k)$ on $m$ with $t > M_{\mathrm{mid}}$ and $e < H$ whose following machine slot $[e, e+1)$ is idle and whose job successor (if $k+1 < |J_j|$) starts strictly after $e$, and replaces $S_u \leftarrow t + 1$. Each move preserves feasibility, profile $X$, and makespan $\le H$, and strictly increases $\sum_u S_u \le H|\mathcal{O}|$, terminating with invariant~(ii). Crucially, Phase~2 never violates~(i): every operation shifted in Phase~2 starts at $t > M_{\mathrm{mid}}$, so it never enters $\{0, \dots, M_{\mathrm{mid}}\}$; because all processing durations are positive, any job predecessor of an operation with $t' \le M_{\mathrm{mid}}$ ends at $\le t' \le M_{\mathrm{mid}}$ and hence starts strictly before $M_{\mathrm{mid}}$, so Phase~2 never moves a job predecessor supporting~(i); finally, vacating $[t, t+1)$ cannot make $[t'-1, t')$ idle for any $t' \le M_{\mathrm{mid}}$ since $t' - 1 < M_{\mathrm{mid}} < t$. Hence both invariants hold simultaneously at termination.
+\end{proof}
+
+In the full-horizon model ($2W > H$), Theorem~2 adds zero variables and only the support clauses
+\begin{align*}
+  \neg x_{u,m,t} \lor \neg g_{m,t-1} \lor \bigvee_{e'=t} x_{(j,k-1),\cdot} &\qquad (0 < t \le M_{\mathrm{mid}}), \\
+  \neg x_{u,m,t} \lor \neg g_{m,e} \lor \bigvee_{t'=e} x_{(j,k+1),\cdot} &\qquad (t > M_{\mathrm{mid}},\, e < H).
+\end{align*}
+
+\begin{lemma}[Certified Conditional Two-Way Closer Split on $M_5$]
+Assume $H = 191$, full bidirectional normalization ($W = 96$), $s_5 \in \{0, 1\}$, at least two operations on $M_5$, $L = (15, 13)$, and $U = \{(8, 9), (14, 10)\}$. Suppose in the profile-reduced domain $B_p$ with tails $q_u$:
+(1) $\{u : 5 \in B_p[u],\, q_u \le s_5\} = \{L\}$, $d_{L,5} = 11$, and $L$ has no job successor ($(15, 14) \notin B_p$);
+(2) $\{u : 5 \in B_p[u],\, q_u \le 11 + s_5\} = \{L\} \cup U$;
+(3) for each $(j, k) \in U$, $d_{(j,k),5} = 5$, its unique job successor $v = (j, k+1)$ satisfies $(j, k+2) \notin B_p$, and every $(m, d) \in B_p[v]$ satisfies $m \ne 5$, $d \le 11$, and $d_{w,m} + q_w > 11 + s_5 - d$ for all $w \ne v$ with $m \in B_p[w]$.
+Then in every bidirectionally normalized feasible schedule realizing $X$, $L$ runs on $[180, 191)$ and its immediate predecessor on $M_5$ is an operation $u \in U$ starting at $t = 175$. The two cases $\{x_{u,5,175} = 1 : u \in U\}$ are exhaustive and mutually exclusive; any absent arc in $X_{\mathrm{lit}}$ was already ruled out by necessary head/tail or subset-sum conditions.
+\end{lemma}
+\begin{proof}
+(1) With $s_5 \in \{0, 1\}$, the final operation on $M_5$ ends at $\ge 191 - s_5$, forcing it to be $L$ ($d_{L,5} = 11$, start $> 95$). Having no job successor, right-normalization forbids idle time after $L$, forcing $L$ onto $[180, 191)$.
+(2) The penultimate operation $u$ on $M_5$ ends in $[180 - s_5, 180]$, so $q_u \le 11 + s_5$, forcing $u \in U$ ($d_{u,5} = 5$), hence start $175$ or (if $s_5 = 1$) $174$.
+(3) If $s_5 = 1$ and $u = (j, k) \in U$ starts at $174$ (ending at $179$), right-normalization across idle $[179, 180)$ forces $v = (j, k+1)$ to start at $179$ on some $m \ne 5$ with $d \le 11$, ending at $e_v = 179 + d \le 190 < 191$. Since $v$ has no job successor, right-normalization requires a machine successor $w \ne v$ starting at $e_v$, forcing $d_{w,m} + q_w \le 191 - (179 + d) = 12 - d = 11 + s_5 - d$, contradicting~(3).
+(4) Thus $u \in U$ starts at $175$; two operations cannot share $(M_5, 175)$. Whenever any hypothesis fails, the implementation returns \texttt{None} and solves unsplit.
+\end{proof}
+
+\paragraph{Exact Zero-Slack and Routing-Symmetry Case-Split Trees.}
+For two computationally challenging surviving profiles in class $(12, 1, 0, 0)$—historically labeled \texttt{\#2559} (0-based global index $5{,}727$ in the sorted $13{,}597$ survivor list, class index $2{,}550$; canonical hex prefix \nolinkurl{070000020a...00000d}) and \texttt{\#144} (global index $5{,}726$, class index $2{,}549$; canonical hex prefix \nolinkurl{070000020a...00010c})—we partition the search space into exhaustive, mutually exclusive leaf sets:
+\begin{itemize}
+  \item \textbf{Profile \texttt{\#2559}:} $8$ levels, $151$ unique terminal leaves combining Lemma~3 on $M_5$, flow conservation at forced interior boundaries on $M_5$ ($s_5 = 1$, including unit idle arcs $(5, 174)$ and $(5, 169)$), and zero-slack boundaries on $M_1, M_4, M_6$ ($s_m = 0$).
+  \item \textbf{Profile \texttt{\#144}:} $15$ levels, $291$ unique terminal leaves (with \texttt{L11} forwarding $(6,9)$ on $M_4$ over $[140, 155)$, and \texttt{L12} combining sequential splits \texttt{L12a} $O[9,5]$ [$(4, 2, 2)$] and \texttt{L12b} $I[1,175]$ [$(26, 24, 2)$] into $28$ composite children: $26$ terminal and $2$ forwarded), finishing with exact single-operation routing partitions where $X_{g,8} = 1$ forces exactly one operation of signature $g$ onto $M_8$ ($13$ ops at \texttt{L13}, $8$ ops at \texttt{L14}).
+\end{itemize}
+Every interior split $0 < t < 191$ requires an inherited opposite-side arc at $(m, t)$ (zero slack alone is never assumed sufficient). All $442$ canonical leaf pin-sets are archived in \nolinkurl{proof_lb192/hard2_canonical_leaves_442.json} and audited per parent—together with \nolinkurl{mk10_lb192_hard2_tree_manifest.json} and the archived profile-index definitions—by \nolinkurl{verify_hard2_trees.py} \texttt{--dry-run} (executing zero CP-SAT solve calls; \nolinkurl{verify_lb192.py} \texttt{--mode verify-all} additionally recomputes and verifies the indices $5{,}726/2{,}549$ and $5{,}727/2{,}550$ directly from the freshly enumerated $13{,}597$ survivors). As noted in \nolinkurl{README.md}, the frozen v1 manifest's explanatory prose for \texttt{\#144} \texttt{L12a} contains a typographical end time $(10,0)@[5,10)$ instead of $[5,14)$ (duration $9$ on $M_9$); the model arc, canonical leaf pins, and all $120$ affected leaf refutations use $[5,14)$, and the manifest file is kept unedited to preserve exact cryptographic hash binding to the archived report and logs.
+
+\section{Verification Results, Trust Boundary, and Reproducibility}
+We separate three claims and state the exact trust boundary for each:
+\begin{enumerate}
+  \item \textbf{Upper Bound ($\mathrm{OPT} \le 192$, solver-free):} Feasibility, precedences, machine non-overlap, and exact makespan $192$ are independently verified directly from raw \nolinkurl{data/mk10.txt} and \nolinkurl{schedule/mk10_opt192_schedule.json} via \nolinkurl{schedule/verify_ub192_standalone.py} (Python stdlib only; measured $2.5\,\text{ms}$ in-process on Apple M4 Max / Python~3.13.18; the semi-active left-justified property of the schedule holds separately).
+  \item \textbf{Structural Tree Partitions (zero CP-SAT solve calls):} Independently audited from raw \nolinkurl{data/mk10.txt}, profile bytes, \nolinkurl{mk10_lb192_hard2_tree_manifest.json}, and \nolinkurl{hard2_canonical_leaves_442.json} via \nolinkurl{verify_hard2_trees.py} \texttt{--dry-run} ($151$ and $291$ unique terminal leaves; exact per-parent decision sets).
+  \item \textbf{Lower Bound Refutation ($\mathrm{OPT} \ge 192$, solver-trusted):} Reproducible from scratch via \nolinkurl{verify_lb192.py} \texttt{--mode verify-all --workers N}. In a single uninterrupted $12$-worker run of the frozen release code on Apple M4 Max (Python~3.13.18, NumPy~2.5.5, stable OR-Tools \texttt{9.15.6755}; raw unedited report in \nolinkurl{proof_lb192/mk10_lb192_verification_report.json} and all $14{,}096$ individual JSONL records in the companion archive \nolinkurl{mk10-opt192-verification-logs-v1.tar.gz}), all $525$ $n_{12} \le 8$ classes ($14.31\,\text{s}$), all $59/59$ $n_{12} \in \{9,10\}$ survivors ($37.04\,\text{s}$ enum/filter + $17.98\,\text{s}$ refutation = $55.02\,\text{s}$), all $13{,}595/13{,}595$ direct $n_{12} \in \{11,12,13\}$ profiles ($11{,}576$ via $W=62$ relaxation, $1{,}883$ via $W=96$ normalized flow, $127$ via $W=96$ Lemma~3 $M_5$ split, and $9$ via unsplit $W=96$ fallback; $201{,}851{,}204$ conflicts), and all $442/442$ tree leaves (\texttt{\#2559}: $151/151$ in $721.06\,\text{s}$, $14{,}111{,}745$ conflicts; \texttt{\#144}: $291/291$ in $730.55\,\text{s}$, $21{,}527{,}933$ conflicts) were proved \texttt{INFEASIBLE} in $5{,}109.73\,\text{s}$ ($85.2\,\text{min}$, $13{,}656$ total surviving profiles closed for $n_{12} \ge 9$, $0$ resumed, $0$ undecided, $0$ feasible).
+\end{enumerate}
+
+\paragraph{Trust boundary, time-limit caveats, and self-test scope.}
+The lower-bound proof trusts: (i) Google OR-Tools CP-SAT~\cite{ortools} for Step~1 emptiness ($n_{12} \le 8$), complete profile enumeration in \emph{both} Step~2 ($144$ profiles) and Step~3 ($42{,}317$ profiles with \nolinkurl{keep_all_feasible_solutions_in_presolve=True}), and all \texttt{INFEASIBLE} determinations (no externally checked DRAT/LRAT proof certificates are emitted); and (ii) the deterministic/energetic Python prefilters and time-flow model builders in \nolinkurl{proof_lb192/*.py} (which prune $85$ of $144$ profiles in Step~2 and $28{,}720$ of $42{,}317$ profiles in Step~3 before full time-flow solving). Although \nolinkurl{verify_hard2_trees.py} imports OR-Tools at module load time, \texttt{--dry-run} executes zero CP-SAT solve calls: its independent auditor reconstructs admissible arcs purely in Python stdlib from raw \nolinkurl{data/mk10.txt}, while \nolinkurl{build_exact_leaf_tasks} constructs the arc set only for cross-checking. The verifier uses fixed wall-clock limits: $1.0\,\text{s}$ (Step~2) and $0.5\,\text{s}$ (Step~3) for the energetic prefilter; $2.5\,\text{s}$ for the $W=62$ relaxation, $25\,\text{s}$ for the initial $W=96$ normalized-flow pass, $1{,}800\,\text{s}$ per branch in the $W=96$ Lemma~3 $M_5$-split pass (up to two branches; observed maximum $1{,}353.42\,\text{s}$ within the $M_5$-split stage, $1{,}381.42\,\text{s}$ total for that profile), and $1{,}800\,\text{s}$ for the unsplit $W=96$ fallback (observed maximum $167.90\,\text{s}$); and $900\,\text{s}$ per regular tree leaf ($440$ leaves, observed maximum $725.91\,\text{s}$) plus $1{,}800\,\text{s}$ for the two root-branch leaves \nolinkurl{2559:L0_br1} ($243.01\,\text{s}$) and \nolinkurl{144:L0_br1} ($97.58\,\text{s}$). Consequently, the per-stage counts ($11{,}576 / 1{,}883 / 127 / 9$) are run- and hardware-dependent, and substantially slower hardware may abort fail-closed on a time limit without compromising soundness. The script \nolinkurl{verify_lb192.py} \texttt{--mode self-test} provides a positive implementation consistency check for both encodings (validating the raw schedule prior to normalization, confirming acceptance at $H = 192$ under $W=62$ and $W=97$, and verifying solver-invoked refutation on a surviving $H = 191$ profile with all loads $\le 191$); general soundness follows from the preceding mathematical proofs.
+
+Combining $C_{\max} \le 192$ (Section~2) with $C_{\max} \ge 192$ (Section~3) establishes exact global optimality $\mathrm{OPT}(\texttt{mk10}) = 192$ for \nolinkurl{brandimarte/mk10}.
+
+\paragraph{Declaration of Competing Interest.}
+The author is the founder and owner of \texttt{tightbound.ai}, which developed the proprietary scheduling engine used to obtain the primal $C_{\max} = 192$ schedule and retains commercial rights to the source-available verification software under Part~B of the artifact license.
+
+\paragraph{Funding.}
+This research was self-funded by the author (\texttt{tightbound.ai}) and received no external grant funding.
+
+\paragraph{Data Availability.}
+The benchmark instance, verified optimal schedule, standalone upper-bound validator, source-available lower-bound verification software, structural manifest, canonical $442$-leaf inventory, raw verification report, and companion per-profile/per-leaf JSONL execution logs are publicly archived on Zenodo (\url{https://doi.org/10.5281/zenodo.25500611}) and GitHub (\url{https://github.com/TightboundAI/mk10-opt192-verification-artifact}).
+
+\paragraph{Declaration of Generative AI and AI-Assisted Technologies.}
+During the preparation of this work, the author used generative AI assistants (Google Gemini, OpenAI ChatGPT/Codex, and Anthropic Claude) for English language editing, verification-script scaffolding, and internal consistency reviews of the manuscript and verification artifact. After using these tools, the author reviewed, verified, and edited the content as needed and takes full responsibility for all mathematical proofs, software artifacts, and reported computational results in the publication.
+
+{\small
+\begin{thebibliography}{10}
+\setlength{\itemsep}{2pt}
+\setlength{\parskip}{0pt}
+\bibitem{brandimarte1993}
+P.~Brandimarte,
+\emph{Routing and scheduling in a flexible job shop by tabu search},
+Annals of Operations Research, 41(3):157--183, 1993.
+\url{https://doi.org/10.1007/BF02023073}
+
+\bibitem{mastrolilli2000}
+M.~Mastrolilli and L.~M.~Gambardella,
+\emph{Effective neighbourhood functions for the flexible job shop problem},
+Journal of Scheduling, 3(1):3--20, 2000.
+IDSIA FJSP Benchmark Archive: \url{https://people.idsia.ch/~monaldo/fjsp.html}, accessed December 20, 2026.
+
+\bibitem{fjsplib}
+ScheduleOpt Contributors,
+\emph{Flexible Job Shop Scheduling Benchmark Library (FJSPLib)},
+\url{https://scheduleopt.github.io/benchmarks/fjsplib}, accessed December 20, 2026.
+
+\bibitem{coupvent2025}
+M.-E.~Coupvent des Graviers, L.~Kobrosly, C.~Guettier, and T.~Cazenave,
+\emph{Updating Lower and Upper Bounds for the Job-Shop Scheduling Problem Test Instances},
+arXiv:2504.16106, April 2025.
+\url{https://doi.org/10.48550/arXiv.2504.16106}
+
+\bibitem{carlier1994}
+J.~Carlier and \'{E}.~Pinson,
+\emph{Adjustment of heads and tails for the job-shop problem},
+European Journal of Operational Research, 78(2):146--161, 1994.
+\url{https://doi.org/10.1016/0377-2217(94)90379-4}
+
+\bibitem{baptiste2001}
+P.~Baptiste, C.~Le~Pape, and W.~Nuijten,
+\emph{Constraint-Based Scheduling: Applying Constraint Programming to Scheduling Problems},
+Kluwer Academic Publishers / Springer, 2001.
+
+\bibitem{valerio1999}
+J.~M.~Val\'{e}rio de Carvalho,
+\emph{Exact solution of bin-packing problems using column generation and branch-and-bound},
+Annals of Operations Research, 86:629--659, 1999.
+\url{https://doi.org/10.1023/A:1018952112615}
+
+\bibitem{kramer2019}
+A.~Kramer, M.~Dell'Amico, and M.~Iori,
+\emph{Enhanced arc-flow formulations to minimize weighted completion time on identical parallel machines},
+European Journal of Operational Research, 275(1):67--79, 2019.
+\url{https://doi.org/10.1016/j.ejor.2018.11.039}
+
+\bibitem{tamura2009}
+N.~Tamura, A.~Taga, S.~Kitagawa, and M.~Banbara,
+\emph{Compiling finite linear CSP into SAT},
+Constraints, 14(2):254--272, 2009.
+\url{https://doi.org/10.1007/s10601-008-9061-0}
+
+\bibitem{ortools}
+L.~Perron and F.~Didier,
+\emph{Google OR-Tools CP-SAT Solver, Version 9.15.6755},
+\url{https://developers.google.com/optimization}, accessed December 20, 2026.
+\end{thebibliography}
+}
+
+\end{document}

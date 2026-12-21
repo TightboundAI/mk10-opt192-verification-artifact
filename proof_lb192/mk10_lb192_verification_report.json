@@ -1,0 +1,191 @@
+{
+  "claim": "Brandimarte mk10 Cmax >= 192 (H = 191 INFEASIBLE)",
+  "verdict": "VERIFIED_COMPLETE",
+  "run_id": "mk10-h191-1d381017b560",
+  "started_at_utc": "2026-12-21T07:08:41.250935+00:00",
+  "finished_at_utc": "2026-12-21T08:33:50.990859+00:00",
+  "workers": 12,
+  "command": "proof_lb192/verify_lb192.py --mode verify-all --workers 12 --out-dir verification_logs",
+  "resumed_direct_records": 0,
+  "resumed_leaf_records": 0,
+  "trusted_solver_note": "The lower-bound proof trusts: (1) Google OR-Tools CP-SAT for Step 1 emptiness (n12 <= 8), complete profile enumeration in Step 2 (144 profiles) and Step 3 (42,317 profiles with keep_all_feasible_solutions_in_presolve=True), and all INFEASIBLE determinations; and (2) the deterministic/energetic Python prefilters and time-flow model builders in proof_lb192/*.py. No externally checked DRAT/LRAT proof certificates are emitted (FJSPLib certificate='no').",
+  "environment": {
+    "python_version": "3.13.18 (main, Oct 25 2026, 18:31:23) [Clang 21.0.0 (clang-2100.3.34.2)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "numpy_module_version": "2.5.5",
+    "numpy_dist_version": "2.5.5",
+    "ortools_module_version": "9.15.6755",
+    "ortools_dist_version": "9.15.6755"
+  },
+  "code_sha256": {
+    "prover_h191.py": "1e2e2c37ec35c912a7d1fa560853508dc978d30f857f90304c00a8d59e58dd2e",
+    "verify_lb192.py": "00ff33cd2c1ddf8bd3d6ae396a92dc4f85c17b25677da8fdc8f5c7032b0d00c0",
+    "verify_hard2_trees.py": "79ee2ee2378e31144fe8efe4b3522c06c5f8e4c0c7367ac016e197208d4ccb14"
+  },
+  "mk10_sha256": "9602d49ab54bb8167723c364fcf88e81dfaaa602a01e823b166b3bc749092c9b",
+  "canonical_survivors_sha256": "31ed08cd2eb5309cfc4f656cb9c2861c4cc10546a32ef24c2033a6b8e61b6d23",
+  "hard2_manifest_sha256": "161aa5e17123a756b963597c7b28388f0cbd985b5864293fbceee289d5f4a150",
+  "hard2_canonical_leaves_442_sha256": "6e21900450fad4c92fba4c72ce823b06ff4fa3a9c3cd5c0ef672b501d630836f",
+  "self_test": {
+    "raw_summary": {
+      "makespan": 192,
+      "n_operations": 240,
+      "n_precedences": 220,
+      "n_adjacent_machine_checks": 229,
+      "n_machine_pairs": 2677,
+      "machine_loads": [
+        187,
+        191,
+        192,
+        190,
+        189,
+        190,
+        190,
+        188,
+        188,
+        191,
+        0,
+        0,
+        121,
+        0,
+        0
+      ]
+    },
+    "early_h191_pruned": true,
+    "solver_invoked_h191_conflicts": 72,
+    "solver_invoked_h191_wall_s": 0.141
+  },
+  "step1_n12_le_8": {
+    "classes": 525,
+    "status": "INFEASIBLE",
+    "wall_s": 14.311
+  },
+  "step2_n12_9_10": {
+    "classes": 25,
+    "raw": 144,
+    "survivors": 59,
+    "closed_infeasible": 59,
+    "enum_filter_wall_s": 37.042,
+    "refutation_wall_s": 17.982,
+    "wall_s": 55.023
+  },
+  "step3_n12_11_13": {
+    "classes": 10,
+    "raw": 42317,
+    "after_prefix": 22120,
+    "after_ht": 17552,
+    "after_interval_prefilter": 13597,
+    "per_class": {
+      "(11, 0, 0, 2)": {
+        "raw": 0,
+        "after_prefix": 0,
+        "after_ht": 0,
+        "after_interval_prefilter": 0,
+        "enum_s": 36.68
+      },
+      "(11, 0, 1, 1)": {
+        "raw": 55,
+        "after_prefix": 17,
+        "after_ht": 17,
+        "after_interval_prefilter": 12,
+        "enum_s": 37.6
+      },
+      "(11, 0, 2, 0)": {
+        "raw": 0,
+        "after_prefix": 0,
+        "after_ht": 0,
+        "after_interval_prefilter": 0,
+        "enum_s": 37.64
+      },
+      "(11, 1, 0, 1)": {
+        "raw": 266,
+        "after_prefix": 228,
+        "after_ht": 228,
+        "after_interval_prefilter": 193,
+        "enum_s": 41.56
+      },
+      "(11, 1, 1, 0)": {
+        "raw": 863,
+        "after_prefix": 460,
+        "after_ht": 460,
+        "after_interval_prefilter": 343,
+        "enum_s": 48.05
+      },
+      "(11, 2, 0, 0)": {
+        "raw": 137,
+        "after_prefix": 58,
+        "after_ht": 58,
+        "after_interval_prefilter": 58,
+        "enum_s": 38.03
+      },
+      "(12, 0, 0, 1)": {
+        "raw": 633,
+        "after_prefix": 530,
+        "after_ht": 530,
+        "after_interval_prefilter": 340,
+        "enum_s": 50.98
+      },
+      "(12, 0, 1, 0)": {
+        "raw": 1775,
+        "after_prefix": 961,
+        "after_ht": 592,
+        "after_interval_prefilter": 407,
+        "enum_s": 63.89
+      },
+      "(12, 1, 0, 0)": {
+        "raw": 12397,
+        "after_prefix": 6695,
+        "after_ht": 6695,
+        "after_interval_prefilter": 6238,
+        "enum_s": 120.48
+      },
+      "(13, 0, 0, 0)": {
+        "raw": 26191,
+        "after_prefix": 13171,
+        "after_ht": 8972,
+        "after_interval_prefilter": 6006,
+        "enum_s": 298.31
+      }
+    }
+  },
+  "step4a_direct": {
+    "total": 13595,
+    "closed_infeasible": 13595,
+    "undecided": 0,
+    "feasible": 0,
+    "deciding_stages": {
+      "RELAX_W62_fast": 11576,
+      "EXACT_W96_NORM_25s": 1883,
+      "EXACT_W96_NORM_M5SPLIT_1800s": 127,
+      "EXACT_W96_NORM_FALLBACK_UNSPLIT_1800s": 9
+    },
+    "m5_split_stats": {
+      "m5_split_requested": 136,
+      "m5_split_applied": 127,
+      "m5_unsplit_fallback": 9
+    },
+    "total_conflicts": 201851204
+  },
+  "step4b_hard2_trees": {
+    "2559": {
+      "profile": "2559",
+      "n_leaves": 151,
+      "closed": 151,
+      "resumed": 0,
+      "conflicts": 14111745,
+      "wall_s": 721.06
+    },
+    "144": {
+      "profile": "144",
+      "n_leaves": 291,
+      "closed": 291,
+      "resumed": 0,
+      "conflicts": 21527933,
+      "wall_s": 730.55
+    }
+  },
+  "step3_n12_ge_11_profiles_closed": 13597,
+  "total_surviving_profiles_closed_all_n12": 13656,
+  "total_wall_s": 5109.73
+}

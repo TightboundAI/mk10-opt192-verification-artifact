@@ -1,0 +1,6 @@
+# Exact pinned Python dependencies for proof_lb192/ verification scripts.
+# Note: schedule/verify_ub192_standalone.py requires ONLY the Python 3 standard library.
+# Supported Python: >= 3.12, <= 3.14 (numpy==2.5.5 requires Python >= 3.12;
+# stable ortools==9.15.6755 provides wheels up to Python 3.14; verified on Python 3.13.18).
+numpy==2.5.5
+ortools==9.15.6755

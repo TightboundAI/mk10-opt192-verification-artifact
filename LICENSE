@@ -1,0 +1,146 @@
+Mixed-License Research Artifact — Brandimarte mk10 (OPT = 192)
+Copyright (c) 2026 Marek Thomas van der Hoeven (operating as tightbound.ai)
+
+This research artifact contains distinct file categories distributed under
+separate, explicitly assigned licenses (Parts A through D below). Every file
+in this archive belongs to exactly one category.
+
+===============================================================================
+PART A — MIT LICENSE
+Applies to:
+  - schedule/mk10_opt192_schedule.json
+  - schedule/verify_ub192_standalone.py
+  - fjsplib_submission/mk10_opt192_solution_fjsplib.json
+  - fjsplib_submission/FJSPLIB_SUBMISSION.md
+  - proof_lb192/mk10_lb192_hard2_tree_manifest.json
+  - proof_lb192/hard2_canonical_leaves_442.json
+  - proof_lb192/mk10_lb192_verification_report.json
+  - README.md
+  - requirements.txt
+  - SHA256SUMS.txt
+  - LICENSE
+===============================================================================
+
+Copyright (c) 2026 Marek Thomas van der Hoeven (tightbound.ai)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of these files (the "MIT Materials"), to deal in the MIT Materials without
+restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the MIT
+Materials, and to permit persons to whom the MIT Materials are furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the MIT Materials.
+
+THE MIT MATERIALS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE MIT MATERIALS OR THE USE OR OTHER DEALINGS IN
+THE MIT MATERIALS.
+
+===============================================================================
+PART B — NON-COMMERCIAL ACADEMIC RESEARCH & VERIFICATION LICENSE
+(SOURCE-AVAILABLE — NOT AN OSI OPEN-SOURCE LICENSE)
+Applies to:
+  - proof_lb192/prover_h191.py
+  - proof_lb192/verify_lb192.py
+  - proof_lb192/verify_hard2_trees.py
+===============================================================================
+
+Copyright (c) 2026 Marek Thomas van der Hoeven (operating as tightbound.ai).
+All rights reserved except as expressly granted below.
+
+1. Permitted Verification, Peer Review, and Non-Commercial Research Use.
+   Subject to the conditions of this Part B, permission is granted free of
+   charge to any individual or organization to inspect, copy, execute, audit,
+   modify, and redistribute the files listed in Part B (the "Verification
+   Software") for any of the following purposes:
+     (a) independent scientific verification, reproduction, benchmarking, or
+         peer review of the Brandimarte mk10 optimality proof — including by
+         employees of commercial organizations, scientific publishers,
+         benchmark maintainers, independent auditors, and repository/archive
+         hosts; OR
+     (b) non-commercial academic research or educational use.
+   Any redistribution of the Verification Software or modified versions thereof
+   must remain subject to the same terms of this Part B and retain the above
+   copyright notice, this license text, and attribution to Marek Thomas van der
+   Hoeven (tightbound.ai).
+
+2. Commercial Product & Production Restriction.
+   No license is granted under Part B to incorporate, deploy, host, or use the
+   Verification Software (or derivative code based on it) as part of any
+   commercial software product, paid or ad-supported SaaS/API service,
+   consulting deliverable, or internal commercial production scheduling system.
+   For commercial licensing inquiries, contact marek@tightbound.ai.
+
+3. No Patent License & Termination.
+   Nothing in this Part B grants any express or implied license under any
+   patent rights. The rights granted under Part B terminate automatically upon
+   any material breach of its terms.
+
+4. Governing Law & Disclaimer of Warranty.
+   This Part B is governed by the laws of the Netherlands.
+   THE VERIFICATION SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+   EVENT SHALL THE RIGHTS HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+   LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE VERIFICATION
+   SOFTWARE.
+
+===============================================================================
+PART C — MANUSCRIPT COPYRIGHT NOTICE
+Applies to:
+  - paper/mk10_opt192_preprint.tex
+===============================================================================
+
+Copyright (c) 2026 Marek Thomas van der Hoeven. All rights reserved, except
+that verbatim, unmodified copies of `paper/mk10_opt192_preprint.tex` may be
+redistributed and mirrored solely as part of an unmodified copy of this
+complete verification archive (e.g., on Zenodo, GitHub, institutional
+repositories, or academic mirrors), preserving this copyright notice.
+Provided for preprint distribution (arXiv non-exclusive perpetual license) and
+academic peer review (subject to publisher terms upon journal acceptance).
+
+===============================================================================
+PART D — BENCHMARK INSTANCE DATA PROVENANCE & MIT LICENSE
+Applies to:
+  - data/mk10.txt
+===============================================================================
+
+The benchmark problem `mk10` originates from P. Brandimarte (1993), "Routing
+and scheduling in a flexible job shop by tabu search", Annals of Operations
+Research, 41(3), 157-183 (DOI: 10.1007/BF02023073), distributed in 1-indexed
+form via the IDSIA FJSP archive (`Mk10.fjs`, SHA-256:
+af2f1b273a881f03b20a45f67e5a1ef4a574bd018f20841f6b468700b50895f1) and
+ScheduleOpt FJSPLib (`mk10.txt`, SHA-256:
+f926d3522a57571182799de36be8d883f2b9996740a7a05292687edcab6d6d06).
+
+The 0-indexed file `data/mk10.txt` (SHA-256:
+9602d49ab54bb8167723c364fcf88e81dfaaa602a01e823b166b3bc749092c9b) is reproduced
+verbatim from the public `fjsp-instances` repository
+(https://github.com/SchedulingLab/fjsp-instances), distributed under the MIT
+License reproduced below:
+
+  MIT License
+  Copyright (c) 2022 SchedulingLab
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  THE SOFTWARE.

@@ -1,0 +1,220 @@
+{
+  "manifest_scope": "structural_partition_only",
+  "schema_note": "Certifies structural partition completeness and exact parent-to-child decision sets for profiles #2559 and #144 of Brandimarte mk10 at H = 191. Field 'total_leaves_closed' records the structural terminal leaf count of the partition (kept for schema compatibility); solver refutation outcomes are recorded separately in the verification execution log.",
+  "mk10_sha256": "9602d49ab54bb8167723c364fcf88e81dfaaa602a01e823b166b3bc749092c9b",
+  "horizon": 191,
+  "profiles": [
+    {
+      "idx": 2559,
+      "ckey": "(12, 1, 0, 0)",
+      "hex": "070000020a000205000006010000010c00000b000c000000000701000808050b0002000a00020703010001020004000004080000070004030000040b08000000050100000b06050900000d",
+      "zero_slack_machines": [
+        1,
+        4,
+        6
+      ],
+      "slack1_machines": [
+        3,
+        5
+      ],
+      "structural_terminal_leaves": 151,
+      "total_leaves_closed": 151,
+      "levels": [
+        {
+          "level": "L0: Certified M5 two-way split at t=175 (s_5=1)",
+          "exact_justification": "Under full bidirectional normalization with s_5=1, L=(15,13) has no job successor and executes on [180,191); its predecessor on M5 is one of {(8,9), (14,10)} starting at t=175.",
+          "total_children": 2,
+          "closed_children": 1,
+          "forwarded_children": 1
+        },
+        {
+          "level": "L1: M5 entering t=175 plus unit gap (5,174)",
+          "exact_justification": "Inherited outgoing arc (8,9)@[175,180) on M5 (s_5=1) forces ExactlyOne of all admissible incoming arcs at t=175 and unit idle arc (5,174).",
+          "total_children": 5,
+          "closed_children": 4,
+          "forwarded_children": 1
+        },
+        {
+          "level": "L2: M4 boundary product O[4,0] x I[4,191]",
+          "exact_justification": "Zero-slack machine M4 (s_4=0) requires one outgoing arc at t=0 (3 choices) and one incoming arc at t=191 (4 choices).",
+          "total_children": 12,
+          "closed_children": 11,
+          "forwarded_children": 1
+        },
+        {
+          "level": "L3: M1 and M6 boundary product O[1,0] x I[1,191] x I[6,191]",
+          "exact_justification": "Zero-slack machines M1 and M6 (s_1=s_6=0) require O[1,0] (4 choices), I[1,191] (4 choices), and I[6,191] (2 choices).",
+          "total_children": 32,
+          "closed_children": 30,
+          "forwarded_children": 2
+        },
+        {
+          "level": "L4: O[6,0] x (I[5,170] + unit gap (5,169))",
+          "exact_justification": "On 2 forwarded parents: zero-slack O[6,0] (5 choices) times M5 incoming at t=170 (6 op arcs + unit gap (5,169), forced by inherited outgoing arc (14,10)@[170,175)).",
+          "total_children": 70,
+          "closed_children": 67,
+          "forwarded_children": 3
+        },
+        {
+          "level": "L5: M4 incoming I[4,180]",
+          "exact_justification": "On 3 forwarded parents: zero-slack M4 incoming at t=180 (6 choices), forced by inherited outgoing arc (1,12)@[180,191).",
+          "total_children": 18,
+          "closed_children": 16,
+          "forwarded_children": 2
+        },
+        {
+          "level": "L6: M6 incoming I[6,176]",
+          "exact_justification": "On 2 forwarded parents: zero-slack M6 incoming at t=176 (7 choices), forced by inherited outgoing arc (13,9)@[176,191).",
+          "total_children": 14,
+          "closed_children": 13,
+          "forwarded_children": 1
+        },
+        {
+          "level": "L7: M1 incoming I[1,180] (terminal level)",
+          "exact_justification": "On 1 forwarded parent: zero-slack M1 incoming at t=180 (9 choices), forced by inherited outgoing arc (8,10)@[180,191).",
+          "total_children": 9,
+          "closed_children": 9,
+          "forwarded_children": 0
+        }
+      ]
+    },
+    {
+      "idx": 144,
+      "ckey": "(12, 1, 0, 0)",
+      "hex": "070000020a000205000006010000010c00000b000c000000000701000808050b0002000a00020703010001020004000003090000070004030000060908000000050100000b06050900010c",
+      "zero_slack_machines": [
+        1,
+        4,
+        6,
+        9
+      ],
+      "slack1_machines": [
+        3,
+        5
+      ],
+      "structural_terminal_leaves": 291,
+      "total_leaves_closed": 291,
+      "levels": [
+        {
+          "level": "L0: Certified M5 two-way split at t=175 (s_5=1)",
+          "exact_justification": "Under full bidirectional normalization with s_5=1, L=(15,13) has no job successor and executes on [180,191); its predecessor on M5 is one of {(8,9), (14,10)} starting at t=175.",
+          "total_children": 2,
+          "closed_children": 1,
+          "forwarded_children": 1
+        },
+        {
+          "level": "L1: M5 entering t=175 plus unit gap (5,174)",
+          "exact_justification": "Inherited outgoing arc (8,9)@[175,180) on M5 (s_5=1) forces ExactlyOne of all admissible incoming arcs at t=175 and unit idle arc (5,174).",
+          "total_children": 5,
+          "closed_children": 4,
+          "forwarded_children": 1
+        },
+        {
+          "level": "L2: M4 boundary product O[4,0] x I[4,191]",
+          "exact_justification": "Zero-slack machine M4 (s_4=0) requires one outgoing arc at t=0 (3 choices) and one incoming arc at t=191 (4 choices).",
+          "total_children": 12,
+          "closed_children": 11,
+          "forwarded_children": 1
+        },
+        {
+          "level": "L3: M1 and M6 boundary product O[1,0] x I[1,191] x I[6,191]",
+          "exact_justification": "Zero-slack machines M1 and M6 (s_1=s_6=0) require O[1,0] (4 choices), I[1,191] (4 choices), and I[6,191] (2 choices).",
+          "total_children": 32,
+          "closed_children": 31,
+          "forwarded_children": 1
+        },
+        {
+          "level": "L4: M6 and M9 start product O[6,0] x O[9,0]",
+          "exact_justification": "Zero-slack machines M6 and M9 (s_6=s_9=0) require O[6,0] (5 choices) and O[9,0] (2 choices).",
+          "total_children": 10,
+          "closed_children": 7,
+          "forwarded_children": 3
+        },
+        {
+          "level": "L5: I[9,191] x (I[5,170] + unit gap (5,169))",
+          "exact_justification": "On 3 forwarded parents: zero-slack I[9,191] (2 choices) times M5 incoming at t=170 (6 op arcs + unit gap (5,169), forced by inherited outgoing arc (14,10)@[170,175)).",
+          "total_children": 42,
+          "closed_children": 39,
+          "forwarded_children": 3
+        },
+        {
+          "level": "L6: M4 incoming I[4,180]",
+          "exact_justification": "On 3 forwarded parents: zero-slack M4 incoming at t=180 (6 choices), forced by inherited outgoing arc (1,12)@[180,191).",
+          "total_children": 18,
+          "closed_children": 16,
+          "forwarded_children": 2
+        },
+        {
+          "level": "L7: M6 incoming I[6,176]",
+          "exact_justification": "On 2 forwarded parents: zero-slack M6 incoming at t=176 (7 choices), forced by inherited outgoing arc (13,9)@[176,191).",
+          "total_children": 14,
+          "closed_children": 13,
+          "forwarded_children": 1
+        },
+        {
+          "level": "L8: M1 incoming I[1,180]",
+          "exact_justification": "On 1 forwarded parent: zero-slack M1 incoming at t=180 (9 choices), forced by inherited outgoing arc (8,10)@[180,191); both forwarded operations have duration 5 and start at t=175.",
+          "total_children": 9,
+          "closed_children": 7,
+          "forwarded_children": 2
+        },
+        {
+          "level": "L9: M4 incoming I[4,170]",
+          "exact_justification": "On 2 forwarded parents: zero-slack M4 incoming at t=170 (5 choices), forced by inherited outgoing arc (4,12)@[170,180).",
+          "total_children": 10,
+          "closed_children": 8,
+          "forwarded_children": 2
+        },
+        {
+          "level": "L10: M4 outgoing O[4,5] x M9 incoming I[9,184]",
+          "exact_justification": "On 2 forwarded parents: zero-slack O[4,5] (3 choices, forced by inherited (2,0)@[0,5)) times zero-slack I[9,184] (3 choices, forced by inherited (0,11)@[184,191)).",
+          "total_children": 18,
+          "closed_children": 16,
+          "forwarded_children": 2
+        },
+        {
+          "level": "L11: M4 incoming I[4,155]",
+          "exact_justification": "On 2 forwarded parents: zero-slack M4 incoming at t=155 (9 choices), forced by inherited outgoing arc (5,10)@[155,170); forwarded arc is (6,9)@[140,155).",
+          "total_children": 18,
+          "closed_children": 16,
+          "forwarded_children": 2
+        },
+        {
+          "level": "L12: Sequential boundary split O[9,5] then I[1,175]",
+          "exact_justification": "On 2 forwarded parents: L12a splits O[9,5] (forced by inherited (9,0)@[0,5), 4 total -> 2 terminal, 2 forwarded with (10,0)@[5,10)); L12b splits I[1,175] (forced by inherited M1 arcs starting at 175, 26 total -> 24 terminal, 2 forwarded with (3,8)@[170,175)). Composite without intermediate nodes: 2 + 26 = 28 children, 2 + 24 = 26 terminal, 2 forwarded.",
+          "total_children": 28,
+          "closed_children": 26,
+          "forwarded_children": 2,
+          "sublevels": [
+            {
+              "level": "L12a: M9 outgoing O[9,5]",
+              "total_children": 4,
+              "closed_children": 2,
+              "forwarded_children": 2
+            },
+            {
+              "level": "L12b: M1 incoming I[1,175]",
+              "total_children": 26,
+              "closed_children": 24,
+              "forwarded_children": 2
+            }
+          ]
+        },
+        {
+          "level": "L13: Single-operation routing partition ((8,10),(9,5)) -> M8",
+          "exact_justification": "Profile multiplicity p[(G89, 8)] = 1 over 13 operations on 2 forwarded parents (26 children -> 16 terminal, 10 forwarded).",
+          "total_children": 26,
+          "closed_children": 16,
+          "forwarded_children": 10
+        },
+        {
+          "level": "L14: Single-operation routing partition G28 -> M8 (terminal level)",
+          "exact_justification": "Profile multiplicity p[(G28, 8)] = 1 over 8 operations on 10 forwarded L13 parents (80 terminal leaves).",
+          "total_children": 80,
+          "closed_children": 80,
+          "forwarded_children": 0
+        }
+      ]
+    }
+  ]
+}
